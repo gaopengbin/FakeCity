@@ -23,106 +23,12 @@ import { createAmapImageryProvider, createTiandituImageryProvider, createGoogleI
 import { FirstPersonController } from './FirstPersonController';
 import { loadShapefile } from './ShapefileLoader';
 import { DayNightSkyBox, type SkyBoxScene } from './DayNightSkyBox';
+import type { RenderSettings, RenderPreset } from './engine/types';
+import { getWallMat as _eGetWallMat, getRoadMat as _eGetRoadMat, getSidewalkMat as _eGetSidewalkMat, getLaneLineMat as _eGetLaneLineMat, createGlowWallMaterial as _eCreateGlowWallMaterial } from './engine/materials';
+import { showOutlineEffects as _eShowOutlineEffects, removeOutlineEffect as _eRemoveOutlineEffect, clearOutlineEffects as _eClearOutlineEffects, removeOutlineObjects as _eRemoveOutlineObjects } from './engine/outlineFx';
+import { setRenderSettings as _eSetRenderSettings, applyPreset as _eApplyPreset, getPresets as _eGetPresets, setTimeOfDay as _eSetTimeOfDay, setSkyBoxScene as _eSetSkyBoxScene, getSkyBoxScene as _eGetSkyBoxScene, flipAllBuildings as _eFlipAllBuildings, setGlbRotationY as _eSetGlbRotationY } from './engine/settings';
 
-// 渲染设置类型
-export interface RenderSettings {
-  exposure: number;
-  bloom: { enabled: boolean; strength: number; threshold: number; radius: number };
-  ssao: { enabled: boolean; kernelRadius: number; minDistance: number; maxDistance: number };
-  fog: { enabled: boolean; density: number; color: number };
-  environmentIntensity: number;
-  shadows: boolean;
-}
-
-// 渲染预设类型
-export interface RenderPreset {
-  label: string;
-  icon: string;
-  desc: string;
-  settings: RenderSettings;
-}
-
-// 预设定义
-const RENDER_PRESETS: Record<string, RenderPreset> = {
-  realistic: {
-    label: '写实',
-    icon: '🌄',
-    desc: '自然光照，平衡的真实感效果',
-    settings: {
-      exposure: 1.0,
-      bloom: { enabled: true, strength: 0.25, threshold: 0.85, radius: 0.4 },
-      ssao: { enabled: true, kernelRadius: 14, minDistance: 0.001, maxDistance: 0.2 },
-      fog: { enabled: true, density: 0.002, color: 0x0a0a0a },
-      environmentIntensity: 1.0,
-      shadows: true,
-    },
-  },
-  night: {
-    label: '夜景',
-    icon: '🌃',
-    desc: '低曝光高辉光，霓虹灯光效果',
-    settings: {
-      exposure: 0.85,
-      bloom: { enabled: true, strength: 0.65, threshold: 0.65, radius: 0.55 },
-      ssao: { enabled: true, kernelRadius: 18, minDistance: 0.001, maxDistance: 0.25 },
-      fog: { enabled: true, density: 0.003, color: 0x050510 },
-      environmentIntensity: 0.6,
-      shadows: false,
-    },
-  },
-  cinematic: {
-    label: '电影',
-    icon: '🎬',
-    desc: '戏剧化光影，强烈的明暗对比',
-    settings: {
-      exposure: 1.15,
-      bloom: { enabled: true, strength: 0.4, threshold: 0.75, radius: 0.5 },
-      ssao: { enabled: true, kernelRadius: 20, minDistance: 0.0015, maxDistance: 0.18 },
-      fog: { enabled: true, density: 0.0025, color: 0x0c0c12 },
-      environmentIntensity: 1.2,
-      shadows: true,
-    },
-  },
-  lowpoly: {
-    label: '低配',
-    icon: '⚡',
-    desc: '关闭后处理，最大化性能',
-    settings: {
-      exposure: 1.0,
-      bloom: { enabled: false, strength: 0, threshold: 1, radius: 0 },
-      ssao: { enabled: false, kernelRadius: 8, minDistance: 0.001, maxDistance: 0.1 },
-      fog: { enabled: false, density: 0, color: 0x000000 },
-      environmentIntensity: 0.8,
-      shadows: false,
-    },
-  },
-  foggy: {
-    label: '雾霾',
-    icon: '🌫️',
-    desc: '浓雾大气，朦胧的城市感',
-    settings: {
-      exposure: 0.95,
-      bloom: { enabled: true, strength: 0.2, threshold: 0.9, radius: 0.6 },
-      ssao: { enabled: true, kernelRadius: 24, minDistance: 0.002, maxDistance: 0.3 },
-      fog: { enabled: true, density: 0.006, color: 0x1a1a20 },
-      environmentIntensity: 0.7,
-      shadows: false,
-    },
-  },
-  golden: {
-    label: '黄昏',
-    icon: '🌅',
-    desc: '暖色调金色时刻，柔和光线',
-    settings: {
-      exposure: 1.1,
-      bloom: { enabled: true, strength: 0.35, threshold: 0.8, radius: 0.45 },
-      ssao: { enabled: true, kernelRadius: 16, minDistance: 0.001, maxDistance: 0.15 },
-      fog: { enabled: true, density: 0.002, color: 0x1a1008 },
-      environmentIntensity: 1.1,
-      shadows: true,
-    },
-  },
-};
+export type { RenderSettings, RenderPreset } from './engine/types';
 
 export class FakeCityEngine {
   viewer: Cesium.Viewer | null = null;
@@ -2139,328 +2045,16 @@ export class FakeCityEngine {
     }
   }
 
-  _getWallMat(type: string) {
-    const key = `wall_${type}`;
-    if (!this.materialCache[key]) {
-      const conf = WALL_COLORS[type] || WALL_COLORS.brick;
-      const tex = createBrickTexture({ 
-          colorA: conf.colorA, 
-          colorB: conf.colorB, 
-          lineColor: conf.lineColor, 
-          anisotropy: this.renderer?.capabilities.getMaxAnisotropy() || 1 
-      });
-      this.textureCache[key] = tex;
-      this.materialCache[key] = new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, metalness: 0.0, roughness: 0.95 });
-    }
-    return this.materialCache[key] as THREE.MeshStandardMaterial;
-  }
+  _getWallMat(type: string) { return _eGetWallMat(this, type); }
+  _getRoadMat() { return _eGetRoadMat(this); }
+  _getSidewalkMat() { return _eGetSidewalkMat(this); }
+  _getLaneLineMat() { return _eGetLaneLineMat(this); }
 
-  _getRoadMat() {
-    const key = 'road_asphalt';
-    if (!this.materialCache[key]) {
-      const tex = createAsphaltTexture({ anisotropy: this.renderer?.capabilities.getMaxAnisotropy() || 1 });
-      this.textureCache[key] = tex;
-      this.materialCache[key] = new THREE.MeshStandardMaterial({
-        map: tex, color: 0xffffff, metalness: 0.0, roughness: 1.0,
-        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
-      });
-    }
-    return this.materialCache[key] as THREE.MeshStandardMaterial;
-  }
+  createGlowWallMaterial(): THREE.ShaderMaterial { return _eCreateGlowWallMaterial(); }
 
-  _getSidewalkMat() {
-    const key = 'sidewalk_pavement';
-    if (!this.materialCache[key]) {
-      const tex = createPavementTexture({ anisotropy: this.renderer?.capabilities.getMaxAnisotropy() || 1 });
-      this.textureCache[key] = tex;
-      this.materialCache[key] = new THREE.MeshStandardMaterial({
-        map: tex, color: 0xffffff, metalness: 0.0, roughness: 0.95,
-        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
-      });
-    }
-    return this.materialCache[key] as THREE.MeshStandardMaterial;
-  }
-
-  _getLaneLineMat() {
-    const key = 'lane_line';
-    if (!this.materialCache[key]) {
-      this.materialCache[key] = new THREE.MeshBasicMaterial({
-        color: 0xffffff, side: THREE.DoubleSide, depthWrite: true,
-        polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
-      });
-    }
-    return this.materialCache[key] as THREE.MeshBasicMaterial;
-  }
-
-  // 创建立体发光墙材质
-  createGlowWallMaterial(): THREE.ShaderMaterial {
-    return new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 },
-        uColor: { value: new THREE.Color(0x0088aa) },      // 更柔和的蓝色
-        uGlowColor: { value: new THREE.Color(0x00aacc) },  // 降低亮度
-        uOpacity: { value: 0.6 },                          // 降低整体透明度
-        uMaxHeight: { value: 50.0 },
-      },
-      vertexShader: `
-        attribute float lineDistance;
-        attribute float vertexHeight;
-        varying float vLineDistance;
-        varying float vHeight;
-        varying float vNormalizedHeight;
-        uniform float uTime;
-        uniform float uMaxHeight;
-        void main() {
-          vLineDistance = lineDistance;
-          vHeight = vertexHeight;
-          // 呼吸效果 - 高度随时间脉动
-          float breathe = 0.6 + 0.4 * sin(uTime * 2.0);
-          float animatedHeight = vertexHeight * breathe;
-          vNormalizedHeight = animatedHeight / (uMaxHeight * breathe);
-          vec3 pos = position;
-          pos.z = animatedHeight;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform float uTime;
-        uniform vec3 uColor;
-        uniform vec3 uGlowColor;
-        uniform float uOpacity;
-        varying float vLineDistance;
-        varying float vHeight;
-        varying float vNormalizedHeight;
-        void main() {
-          // 垂直渐变 - 底部亮，顶部淡
-          float heightFade = 1.0 - vNormalizedHeight * 0.9;
-          // 流动光波
-          float flow = fract(vLineDistance * 0.015 - uTime * 1.0);
-          float flowGlow = smoothstep(0.0, 0.2, flow) * smoothstep(0.5, 0.2, flow);
-          // 垂直扫描光波
-          float scanWave = fract(vNormalizedHeight * 2.0 - uTime * 0.6);
-          float scanGlow = smoothstep(0.0, 0.15, scanWave) * smoothstep(0.3, 0.15, scanWave);
-          // 边缘发光 - 降低强度
-          float edgeGlow = pow(1.0 - vNormalizedHeight, 2.0) * 0.25;
-          // 混合颜色
-          vec3 finalColor = mix(uColor, uGlowColor, flowGlow * 0.4 + scanGlow * 0.3);
-          finalColor += uGlowColor * edgeGlow * 0.5;
-          // 最终透明度 - 降低整体亮度
-          float alpha = uOpacity * heightFade * (0.25 + flowGlow * 0.25 + scanGlow * 0.15 + edgeGlow);
-          gl_FragColor = vec4(finalColor, alpha);
-        }
-      `,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-    });
-  }
-
-  showOutlineEffects(features: any[]) {
-    if (!this.threeScene) return;
-    this.clearOutlineEffects();
-
-    let lonSum = 0, latSum = 0, count = 0;
-    for (const feat of features) {
-      const geom = feat?.geometry;
-      if (!geom) continue;
-      const collectCoords = (coords: number[][]) => {
-        for (const [lon, lat] of coords) {
-          lonSum += lon; latSum += lat; count++;
-        }
-      };
-      if (geom.type === 'Polygon') collectCoords(geom.coordinates[0]);
-      else if (geom.type === 'MultiPolygon') {
-        for (const poly of geom.coordinates) collectCoords(poly[0]);
-      } else if (geom.type === 'LineString') collectCoords(geom.coordinates);
-      else if (geom.type === 'MultiLineString') {
-        for (const line of geom.coordinates) collectCoords(line);
-      }
-    }
-
-    if (count === 0) return;
-    const origin = { lon: lonSum / count, lat: latSum / count };
-
-    const wallHeight = 50; // 光墙高度
-    
-    const createPoly = (ring: number[][]) => {
-        const { group, inv } = Utils.makeEnuGroup(origin.lon, origin.lat, 0);
-        const pts = Utils.ringToLocalXY(ring, inv);
-        if (pts.length < 3) return;
-        
-        // 创建立体墙面几何体
-        const positions: number[] = [];
-        const lineDistances: number[] = [];
-        const vertexHeights: number[] = [];
-        const indices: number[] = [];
-        
-        let totalDist = 0;
-        const n = pts.length;
-        
-        for (let i = 0; i <= n; i++) {
-            const p = pts[i % n];
-            const prevP = pts[(i - 1 + n) % n];
-            if (i > 0) {
-                totalDist += Math.hypot(p.x - prevP.x, p.y - prevP.y);
-            }
-            
-            // 每个点创建底部和顶部两个顶点
-            // 底部顶点
-            positions.push(p.x, p.y, 0);
-            lineDistances.push(totalDist);
-            vertexHeights.push(0);
-            // 顶部顶点
-            positions.push(p.x, p.y, wallHeight);
-            lineDistances.push(totalDist);
-            vertexHeights.push(wallHeight);
-            
-            // 创建三角形面
-            if (i > 0) {
-                const base = (i - 1) * 2;
-                // 两个三角形组成一个矩形面
-                indices.push(base, base + 2, base + 1);
-                indices.push(base + 1, base + 2, base + 3);
-            }
-        }
-        
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        geo.setAttribute('lineDistance', new THREE.Float32BufferAttribute(lineDistances, 1));
-        geo.setAttribute('vertexHeight', new THREE.Float32BufferAttribute(vertexHeights, 1));
-        geo.setIndex(indices);
-        geo.computeVertexNormals();
-        
-        const mat = this.createGlowWallMaterial();
-        mat.uniforms.uMaxHeight.value = wallHeight;
-        const mesh = new THREE.Mesh(geo, mat);
-        group.add(mesh);
-        this.threeScene?.add(group);
-        this.outlineEffects.push(group);
-    };
-
-    const createLine = (coords: number[][]) => {
-        const { group, inv } = Utils.makeEnuGroup(origin.lon, origin.lat, 0);
-        const positions: number[] = [];
-        const lineDistances: number[] = [];
-        const vertexHeights: number[] = [];
-        const indices: number[] = [];
-        
-        let totalDist = 0;
-        const pts: THREE.Vector2[] = [];
-        
-        for (let i = 0; i < coords.length; i++) {
-            const [lon, lat, h=0] = coords[i];
-            const p = Cesium.Cartesian3.fromDegrees(lon, lat, h);
-            const v4 = new THREE.Vector4(p.x, p.y, p.z, 1).applyMatrix4(inv);
-            pts.push(new THREE.Vector2(v4.x, v4.y));
-            
-            if (i > 0) {
-                totalDist += pts[i].distanceTo(pts[i-1]);
-            }
-            
-            // 底部和顶部顶点
-            positions.push(v4.x, v4.y, 0);
-            lineDistances.push(totalDist);
-            vertexHeights.push(0);
-            positions.push(v4.x, v4.y, wallHeight);
-            lineDistances.push(totalDist);
-            vertexHeights.push(wallHeight);
-            
-            if (i > 0) {
-                const base = (i - 1) * 2;
-                indices.push(base, base + 2, base + 1);
-                indices.push(base + 1, base + 2, base + 3);
-            }
-        }
-        
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        geo.setAttribute('lineDistance', new THREE.Float32BufferAttribute(lineDistances, 1));
-        geo.setAttribute('vertexHeight', new THREE.Float32BufferAttribute(vertexHeights, 1));
-        geo.setIndex(indices);
-        geo.computeVertexNormals();
-        
-        const mat = this.createGlowWallMaterial();
-        mat.uniforms.uMaxHeight.value = wallHeight;
-        const mesh = new THREE.Mesh(geo, mat);
-        group.add(mesh);
-        this.threeScene?.add(group);
-        this.outlineEffects.push(group);
-    };
-
-    for (const feat of features) {
-        const geom = feat?.geometry;
-        if (!geom) continue;
-        if (geom.type === 'Polygon') createPoly(geom.coordinates[0]);
-        else if (geom.type === 'MultiPolygon') for(const p of geom.coordinates) createPoly(p[0]);
-        else if (geom.type === 'LineString') createLine(geom.coordinates);
-        else if (geom.type === 'MultiLineString') for(const l of geom.coordinates) createLine(l);
-    }
-
-    this.outlineStartTime = performance.now();
-    this._animateOutlines();
-  }
-
-  _animateOutlines = () => {
-      if (this.outlineEffects.length === 0) return;
-      const elapsed = (performance.now() - this.outlineStartTime) / 1000;
-      for (const group of this.outlineEffects) {
-          if (!group) continue;
-          group.traverse((obj: any) => {
-              if (obj.material && obj.material.uniforms) {
-                  obj.material.uniforms.uTime.value = elapsed;
-              }
-          });
-      }
-      this.outlineAnimationId = requestAnimationFrame(this._animateOutlines);
-  }
-
-  // 移除单个光效
-  removeOutlineEffect(index: number) {
-      if (!this.threeScene || index < 0 || index >= this.outlineEffects.length) return;
-      const group = this.outlineEffects[index];
-      if (group) {
-          this._disposeObject3D(group);
-          this.threeScene.remove(group);
-          this.outlineEffects[index] = null as any; // 标记为已移除
-      }
-  }
-
-  clearOutlineEffects(fadeOut = false) {
-      if (this.outlineAnimationId) {
-          cancelAnimationFrame(this.outlineAnimationId);
-          this.outlineAnimationId = null;
-      }
-      if (fadeOut && this.outlineEffects.length > 0) {
-          const fadeStart = performance.now();
-          const fadeDuration = 500;
-          const fadeStep = () => {
-              const progress = Math.min(1, (performance.now() - fadeStart) / fadeDuration);
-              const alpha = 1 - progress;
-              for (const group of this.outlineEffects) {
-                  if (!group) continue;
-                  group.traverse((obj: any) => {
-                      if (obj.material && obj.material.uniforms) obj.material.uniforms.uOpacity.value = alpha;
-                  });
-              }
-              if (progress < 1) requestAnimationFrame(fadeStep);
-              else this._removeOutlineObjects();
-          };
-          fadeStep();
-      } else {
-          this._removeOutlineObjects();
-      }
-  }
-
-  _removeOutlineObjects() {
-      if (!this.threeScene) return;
-      for (const group of this.outlineEffects) {
-          if (!group) continue; // 跳过已移除的null项
-          this._disposeObject3D(group);
-          this.threeScene.remove(group);
-      }
-      this.outlineEffects = [];
-  }
+  showOutlineEffects(features: any[]) { _eShowOutlineEffects(this, features); }
+  removeOutlineEffect(index: number) { _eRemoveOutlineEffect(this, index); }
+  clearOutlineEffects(fadeOut = false) { _eClearOutlineEffects(this, fadeOut); }
 
   _extrudeFromFeature(feat: any, featureOverride: Overrides | null): THREE.Object3D | null {
     if (!this.threeScene) return null;
@@ -2737,113 +2331,16 @@ export class FakeCityEngine {
   }
 
   // 更新渲染设置
-  setRenderSettings(partial: Partial<typeof this.renderSettings>) {
-    this.renderSettings = { ...this.renderSettings, ...partial };
-    if (!this.renderer || !this.threeScene) return;
-    this.renderer.toneMappingExposure = this.renderSettings.exposure;
-    
-    // 更新雾效
-    if (this.renderSettings.fog.enabled) {
-      if (!this.threeScene.fog) {
-        this.threeScene.fog = new THREE.FogExp2(this.renderSettings.fog.color, this.renderSettings.fog.density);
-      } else if ('density' in this.threeScene.fog) {
-        (this.threeScene.fog as THREE.FogExp2).density = this.renderSettings.fog.density;
-        (this.threeScene.fog as THREE.FogExp2).color.setHex(this.renderSettings.fog.color);
-      }
-    } else {
-      this.threeScene.fog = null;
-    }
-    
-    // 更新阴影
-    this.renderer.shadowMap.enabled = this.renderSettings.shadows;
-    
-    if (this.bloomPass) {
-      this.bloomPass.enabled = this.renderSettings.bloom.enabled;
-      this.bloomPass.strength = this.renderSettings.bloom.strength;
-      this.bloomPass.threshold = this.renderSettings.bloom.threshold;
-      this.bloomPass.radius = this.renderSettings.bloom.radius;
-    }
-    if (this.ssaoPass) {
-      this.ssaoPass.enabled = this.renderSettings.ssao.enabled;
-      this.ssaoPass.kernelRadius = this.renderSettings.ssao.kernelRadius;
-      this.ssaoPass.minDistance = this.renderSettings.ssao.minDistance;
-      this.ssaoPass.maxDistance = this.renderSettings.ssao.maxDistance;
-    }
-  }
+  setRenderSettings(partial: Partial<RenderSettings>) { _eSetRenderSettings(this, partial); }
 
   // 应用渲染预设
-  applyPreset(presetId: string) {
-    const preset = RENDER_PRESETS[presetId];
-    if (!preset) return;
-    this.currentPreset = presetId;
-    // 深拷贝预设设置
-    this.renderSettings = JSON.parse(JSON.stringify(preset.settings));
-    this.setRenderSettings(this.renderSettings);
-    this.onStatusChange?.(`渲染预设: ${preset.label}`);
-  }
+  applyPreset(presetId: string) { _eApplyPreset(this, presetId); }
 
   // 获取所有预设
-  getPresets() {
-    return Object.entries(RENDER_PRESETS).map(([id, preset]) => ({
-      id,
-      ...preset,
-    }));
-  }
+  getPresets() { return _eGetPresets(); }
 
   // 设置时间（0-24小时）
-  setTimeOfDay(hour: number) {
-    this.timeOfDay = hour;
-    
-    // 同步更新昼夜天空盒
-    this.dayNightSkyBox?.setHour(hour);
-    
-    if (!this.sky) return;
-    
-    // 太阳位置计算
-    // 6点日出，12点正午，18点日落
-    const phi = THREE.MathUtils.degToRad(90 - ((hour - 6) / 12) * 180); // 垂直角度
-    const theta = THREE.MathUtils.degToRad(180); // 水平方向
-    
-    this.sunPosition.setFromSphericalCoords(1, phi, theta);
-    this.sky.material.uniforms['sunPosition'].value.copy(this.sunPosition);
-    
-    // 根据时间调整光照颜色和强度
-    const sunHeight = Math.sin(Math.PI / 2 - phi); // -1 到 1
-    
-    // 查找场景中的平行光
-    let dirLight: THREE.DirectionalLight | null = null;
-    let ambient: THREE.AmbientLight | null = null;
-    this.threeScene?.traverse((obj) => {
-      if (obj instanceof THREE.DirectionalLight) dirLight = obj;
-      if (obj instanceof THREE.AmbientLight) ambient = obj;
-    });
-    
-    if (dirLight) {
-      // 太阳在地平线以下时，强度为0
-      const intensity = Math.max(0, sunHeight) * 2.0;
-      dirLight.intensity = intensity;
-      
-      // 颜色：日出/日落时偏橙，正午时白
-      if (sunHeight > 0) {
-        const warmth = 1 - Math.pow(sunHeight, 0.5); // 太阳越低越暖
-        const r = 1;
-        const g = 1 - warmth * 0.3;
-        const b = 1 - warmth * 0.5;
-        dirLight.color.setRGB(r, g, b);
-      }
-    }
-    
-    if (ambient) {
-      // 夜晚环境光更暗，带蓝色
-      if (sunHeight < 0) {
-        ambient.intensity = 0.05;
-        ambient.color.setHex(0x4466aa); // 蓝色月光
-      } else {
-        ambient.intensity = 0.1 + sunHeight * 0.1;
-        ambient.color.setHex(0xffffff);
-      }
-    }
-  }
+  setTimeOfDay(hour: number) { _eSetTimeOfDay(this, hour); }
 
   // 昼夜天空盒是否已初始化
   get dayNightSkyBoxEnabled(): boolean {
@@ -2851,41 +2348,16 @@ export class FakeCityEngine {
   }
 
   // 设置天空盒场景预设
-  setSkyBoxScene(scene: SkyBoxScene) {
-    this.dayNightSkyBox?.setScene(scene);
-  }
+  setSkyBoxScene(scene: SkyBoxScene) { _eSetSkyBoxScene(this, scene); }
 
   // 获取当前天空盒场景
-  getSkyBoxScene(): SkyBoxScene {
-    return this.dayNightSkyBox?.getScene() ?? 'auto';
-  }
+  getSkyBoxScene(): SkyBoxScene { return _eGetSkyBoxScene(this); }
 
   // 翻转所有已生成的建筑（Z轴镜像）
-  flipAllBuildings(flip: boolean) {
-    const scaleZ = flip ? -1 : 1;
-    // 遍历所有建筑类型的对象
-    for (const group of this.generatedObjects.building) {
-      if (!group) continue;
-      // ENU group 的 matrixAutoUpdate = false，所以需要翻转内部子对象
-      group.traverse((child) => {
-        if (child !== group && child instanceof THREE.Mesh) {
-          child.scale.z = scaleZ;
-        }
-      });
-    }
-    this.onStatusChange?.(`建筑已${flip ? '翻转' : '恢复'}`);
-  }
+  flipAllBuildings(flip: boolean) { _eFlipAllBuildings(this, flip); }
 
   // 设置后端模型的 Y 轴旋转
-  setGlbRotationY(rotY: number) {
-    for (const group of this.generatedObjects.building) {
-      if (!group) continue;
-      // 后端模型是 group 的第一个子对象 (gltf.scene)
-      if (group.children.length > 0) {
-        group.children[0].rotation.y = rotY;
-      }
-    }
-  }
+  setGlbRotationY(rotY: number) { _eSetGlbRotationY(this, rotY); }
 
   // 重新生成选中的建筑（使用新属性）
   async regenerateSelectedBuilding(attrs: Record<string, any>): Promise<boolean> {
