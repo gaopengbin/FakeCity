@@ -12,3 +12,5 @@ server/__pycache__/
 *.pyc
 .env
 .env.local
+
+scripts/
