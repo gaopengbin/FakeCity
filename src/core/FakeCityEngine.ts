@@ -29,8 +29,13 @@ import { showOutlineEffects as _eShowOutlineEffects, removeOutlineEffect as _eRe
 import { setRenderSettings as _eSetRenderSettings, applyPreset as _eApplyPreset, getPresets as _eGetPresets, setTimeOfDay as _eSetTimeOfDay, setSkyBoxScene as _eSetSkyBoxScene, getSkyBoxScene as _eGetSkyBoxScene, flipAllBuildings as _eFlipAllBuildings, setGlbRotationY as _eSetGlbRotationY } from './engine/settings';
 import { loadGeoJSON as _eLoadGeoJSON, loadGeoJSONData as _eLoadGeoJSONData, loadGDBFromPath as _eLoadGDBFromPath, loadGDBFile as _eLoadGDBFile, loadShapefileFiles as _eLoadShapefileFiles, createLayerDataSources as _eCreateLayerDataSources } from './engine/loaders';
 import { renderGeoJSONPreview as _eRenderGeoJSONPreview, pickPreviewFeature as _ePickPreviewFeature, highlightPreviewFeature as _eHighlightPreviewFeature, addLineString as _eAddLineString, geoToCartesian as _eGeoToCartesian, extractCoords as _eExtractCoords } from './engine/preview';
-import { generateByType as _eGenerateByType, generateAll as _eGenerateAll, fetchWithTimeout as _eFetchWithTimeout, generateWithBackend as _eGenerateWithBackend, generatePipelines as _eGeneratePipelines, generatePipePoints as _eGeneratePipePoints } from './engine/generation';
+import { generateByType as _eGenerateByType, generateAll as _eGenerateAll, fetchWithTimeout as _eFetchWithTimeout, generateWithBackend as _eGenerateWithBackend, generatePipelines as _eGeneratePipelines, generatePipePoints as _eGeneratePipePoints, regenerateSelectedBuilding as _eRegenerateSelectedBuilding } from './engine/generation';
 import { extrudeFromFeature as _eExtrudeFromFeature, buildGabledRoof as _eBuildGabledRoof, buildRoofSkirt as _eBuildRoofSkirt } from './engine/buildingExtrude';
+import { getRpkAttributes as _eGetRpkAttributes, loadAvailableRpks as _eLoadAvailableRpks, getRpksForType as _eGetRpksForType, setRpkForType as _eSetRpkForType, setRpk as _eSetRpk } from './engine/rpk';
+import { clearByType as _eClearByType, removeLayer as _eRemoveLayer, removeLayersByType as _eRemoveLayersByType, setTypeVisibility as _eSetTypeVisibility, setVectorPreviewVisibility as _eSetVectorPreviewVisibility, setLayerPreviewVisibility as _eSetLayerPreviewVisibility, getVectorPreviewVisibility as _eGetVectorPreviewVisibility, clearAll as _eClearAll, resetAll as _eResetAll, stopGeneration as _eStopGeneration, disposeObject3D as _eDisposeObject3D } from './engine/layerOps';
+import { exportGLB as _eExportGLB } from './engine/exportGlb';
+import { selectBuilding as _eSelectBuilding, syncCamera as _eSyncCamera } from './engine/interaction';
+import { getFieldMappingForType as _eGetFieldMappingForType, extractMappedAttrs as _eExtractMappedAttrs } from './engine/fieldMapping';
 
 export type { RenderSettings, RenderPreset } from './engine/types';
 
@@ -106,7 +111,7 @@ export class FakeCityEngine {
   selectedBuilding: THREE.Object3D | null = null;
   selectedFeature: any = null;
   selectedAttrs: Record<string, any> = {};
-  private _selectionHelper: THREE.Group | null = null;  // 选中效果辅助对象
+  _selectionHelper: THREE.Group | null = null;  // 选中效果辅助对象
   // 建筑 -> feature 映射
   buildingFeatureMap: Map<THREE.Object3D, any> = new Map();
   // 建筑 -> 生成时使用的属性
@@ -531,120 +536,19 @@ export class FakeCityEngine {
   }
 
   // 选择建筑
-  selectBuilding(building: THREE.Object3D | null) {
-    // 移除之前的选中效果
-    if (this._selectionHelper) {
-      this.threeScene?.remove(this._selectionHelper);
-      this._selectionHelper.traverse((o: any) => {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material) o.material.dispose();
-      });
-      this._selectionHelper = null;
-    }
-    
-    this.selectedBuilding = building;
-    this.selectedFeature = building ? this.buildingFeatureMap.get(building) : null;
-    this.selectedAttrs = {};
-    
-    // 创建新的选中效果 - 线框
-    if (building && this.threeScene) {
-      this._selectionHelper = new THREE.Group();
-      
-      building.traverse((child) => {
-        if (child instanceof THREE.Mesh && child.geometry) {
-          // 创建线框
-          const edges = new THREE.EdgesGeometry(child.geometry, 30);
-          const lineMat = new THREE.LineBasicMaterial({ 
-            color: 0x00ffff, 
-            linewidth: 2,
-            transparent: true,
-            opacity: 0.9,
-            depthTest: true,
-          });
-          const wireframe = new THREE.LineSegments(edges, lineMat);
-          
-          // 复制位置和旋转
-          child.getWorldPosition(wireframe.position);
-          child.getWorldQuaternion(wireframe.quaternion);
-          child.getWorldScale(wireframe.scale);
-          
-          this._selectionHelper!.add(wireframe);
-        }
-      });
-      
-      this.threeScene.add(this._selectionHelper);
-    }
-    
-    this.onBuildingSelect?.(building, this.selectedFeature);
-  }
+  selectBuilding(building: THREE.Object3D | null) { _eSelectBuilding(this, building); }
 
   // 获取 RPK 属性信息
-  async getRpkAttributes(rpkId: string): Promise<Record<string, any>> {
-    if (!rpkId) return {};
-    
-    // 检查缓存
-    if (this.rpkAttributesCache.has(rpkId)) {
-      return this.rpkAttributesCache.get(rpkId)!;
-    }
-    
-    try {
-      const res = await fetch(`${this.backendUrl}/rpk/${encodeURIComponent(rpkId)}/info`);
-      if (res.ok) {
-        const info = await res.json();
-        const attrs = info.attributes || {};
-        this.rpkAttributesCache.set(rpkId, attrs);
-        return attrs;
-      }
-    } catch (e) {
-      console.warn('Failed to load RPK attributes:', e);
-    }
-    return {};
-  }
+  async getRpkAttributes(rpkId: string): Promise<Record<string, any>> { return _eGetRpkAttributes(this, rpkId); }
 
   // 从后端加载可用RPK规则列表
-  async loadAvailableRpks() {
-    try {
-      const res = await fetch(`${this.backendUrl}/rpk`);
-      if (res.ok) {
-        const list = await res.json();
-        // 分类RPK：建筑类、街道类等
-        this.availableRpks = list.filter((r: any) => 
-          r.id.toLowerCase().endsWith('.rpk')
-        ).map((r: any) => {
-          const id = r.id.toLowerCase();
-          let category: string = 'building';
-          if (id.includes('street') || id.includes('road')) category = 'road';
-          else if (id.includes('tree') || id.includes('vegetation') || id.includes('plant')) category = 'vegetation';
-          return { ...r, category };
-        });
-        // 为每种类型设置默认RPK
-        for (const rpk of this.availableRpks) {
-          const cat = rpk.category as LayerType;
-          if (!this.rpkByType[cat]) {
-            this.rpkByType[cat] = rpk.id;
-          }
-        }
-      }
-    } catch(e) {
-      console.warn('Backend not available, using frontend rules only');
-    }
-  }
+  async loadAvailableRpks() { return _eLoadAvailableRpks(this); }
 
   // 获取指定类型的可用RPK
-  getRpksForType(type: LayerType): { id: string; name: string }[] {
-    // 道路和管线使用前端规则，不返回 RPK
-    if (type === 'road' || type === 'pipeline' || type === 'pipePoint') {
-      return [];
-    }
-    // 其他类型返回所有可用 RPK
-    return this.availableRpks;
-  }
+  getRpksForType(type: LayerType): { id: string; name: string }[] { return _eGetRpksForType(this, type); }
 
   // 设置指定类型的RPK
-  setRpkForType(type: LayerType, rpkId: string) {
-    this.rpkByType[type] = rpkId;
-    this.onStatusChange?.(`${this.layerManager.getTypeLabel(type)} RPK: ${rpkId}`);
-  }
+  setRpkForType(type: LayerType, rpkId: string) { _eSetRpkForType(this, type, rpkId); }
 
   // 兼容旧接口
   get currentRpkId() {
@@ -653,37 +557,9 @@ export class FakeCityEngine {
   set currentRpkId(val: string) {
     this.rpkByType.building = val;
   }
-  setRpk(rpkId: string) {
-    this.rpkByType.building = rpkId;
-    this.onStatusChange?.(`RPK: ${rpkId}`);
-  }
+  setRpk(rpkId: string) { _eSetRpk(this, rpkId); }
 
-  syncCamera() {
-      if (!this.viewer || !this.camera) return;
-      const cv = this.viewer.camera;
-      const frustum = cv.frustum as Cesium.PerspectiveFrustum;
-      
-      // 同步相机参数，包括宽高比
-      if (frustum.aspectRatio !== undefined) {
-        this.camera.aspect = frustum.aspectRatio;
-      }
-      
-      this.camera.near = frustum.near;
-      this.camera.far = frustum.far;
-      
-      if (frustum.fovy !== undefined) {
-        this.camera.fov = Cesium.Math.toDegrees(frustum.fovy);
-      }
-      this.camera.updateProjectionMatrix();
-
-      const pos = cv.positionWC;
-      const dir = cv.directionWC;
-      const up = cv.upWC;
-      this.camera.position.set(pos.x, pos.y, pos.z);
-      const target = new Cesium.Cartesian3(pos.x + dir.x, pos.y + dir.y, pos.z + dir.z);
-      this.camera.up.set(up.x, up.y, up.z);
-      this.camera.lookAt(target.x, target.y, target.z);
-  }
+  syncCamera() { _eSyncCamera(this); }
 
   async loadGeoJSON(urlOrFile: string | File) { return _eLoadGeoJSON(this, urlOrFile); }
   async loadGeoJSONData(data: any, sourceName: string = 'data') { return _eLoadGeoJSONData(this, data, sourceName); }
@@ -706,258 +582,49 @@ export class FakeCityEngine {
   _extractCoords(geometry: any): [number, number][] { return _eExtractCoords(geometry); }
 
   // 清除指定类型的生成结果
-  clearByType(type: LayerType) {
-    if (!this.threeScene) return;
-    const objects = this.generatedObjects[type] ?? [];
-    for (const obj of objects) {
-      this._disposeObject3D(obj);
-      this.threeScene.remove(obj);
-    }
-    this.generatedObjects[type] = [];
-    
-    // 更新图层生成状态
-    for (const layer of this.layerManager.getLayersByType(type)) {
-      this.layerManager.setLayerGenerated(layer.id, false);
-    }
-  }
+  clearByType(type: LayerType) { _eClearByType(this, type); }
 
   // 删除指定图层及其数据
-  removeLayer(layerId: string) {
-    const layer = this.layerManager.getLayer(layerId);
-    if (!layer) return;
-    
-    // model 类型图层需要清除对应的生成模型
-    if (layer.type === 'model') {
-      // 查找同名的源图层，确定要清除哪种类型的生成对象
-      const allLayers = this.layerManager.getAllLayers();
-      const sourceLayer = allLayers.find(l => l.name === layer.name && l.type !== 'model');
-      const sourceType = sourceLayer?.type ?? 'building';
-      this.clearByType(sourceType);
-    } else if (layer.generated) {
-      // 对于已生成的矢量图层，清除对应类型的生成结果
-      const sameTypeLayers = this.layerManager.getLayersByType(layer.type).filter(l => l.generated);
-      if (sameTypeLayers.length === 1) {
-        // 只有这一个已生成的图层，清除该类型的所有生成结果
-        this.clearByType(layer.type);
-      }
-      // 同时删除对应的 model 图层
-      const modelLayers = this.layerManager.getLayersByType('model').filter(l => l.name === layer.name);
-      for (const ml of modelLayers) {
-        this.layerManager.removeLayer(ml.id);
-      }
-    }
-    
-    // 删除图层关联的 DataSource
-    const ds = this.layerDataSources.get(layerId);
-    if (ds) {
-      this.viewer?.dataSources.remove(ds, true);
-      this.layerDataSources.delete(layerId);
-    }
-    
-    this.layerManager.removeLayer(layerId);
-    this.onLayerChange?.();
-  }
+  removeLayer(layerId: string) { _eRemoveLayer(this, layerId); }
 
   // 删除指定类型的所有图层
-  removeLayersByType(type: LayerType) {
-    this.clearByType(type);
-    const layers = this.layerManager.getLayersByType(type);
-    for (const layer of layers) {
-      this.layerManager.removeLayer(layer.id);
-    }
-    this.onLayerChange?.();
-  }
+  removeLayersByType(type: LayerType) { _eRemoveLayersByType(this, type); }
 
   // 控制指定类型生成结果的显隐
-  setTypeVisibility(type: LayerType, visible: boolean) {
-    const objects = this.generatedObjects[type] ?? [];
-    for (const obj of objects) {
-      obj.visible = visible;
-    }
-  }
+  setTypeVisibility(type: LayerType, visible: boolean) { _eSetTypeVisibility(this, type, visible); }
 
   // 控制矢量预览的显隐（DataSource + Three.js preview）- 全局
-  setVectorPreviewVisibility(visible: boolean) {
-    // 控制 Cesium DataSource
-    for (const ds of this.dataSources) {
-      ds.show = visible;
-    }
-    // 控制图层关联的 DataSource
-    for (const ds of this.layerDataSources.values()) {
-      ds.show = visible;
-    }
-    // 控制 Three.js 预览组
-    if (this._previewGroup) {
-      this._previewGroup.visible = visible;
-    }
-  }
+  setVectorPreviewVisibility(visible: boolean) { _eSetVectorPreviewVisibility(this, visible); }
 
   // 控制指定图层的预览显隐
-  setLayerPreviewVisibility(layerId: string, visible: boolean) {
-    const ds = this.layerDataSources.get(layerId);
-    if (ds) {
-      ds.show = visible;
-    }
-  }
+  setLayerPreviewVisibility(layerId: string, visible: boolean) { _eSetLayerPreviewVisibility(this, layerId, visible); }
 
   // 获取矢量预览的当前可见性
-  getVectorPreviewVisibility(): boolean {
-    // 检查是否有任何可见的预览
-    const dsVisible = this.dataSources.some(ds => ds.show);
-    const layerDsVisible = Array.from(this.layerDataSources.values()).some(ds => ds.show);
-    const previewVisible = this._previewGroup?.visible ?? false;
-    return dsVisible || layerDsVisible || previewVisible;
-  }
+  getVectorPreviewVisibility(): boolean { return _eGetVectorPreviewVisibility(this); }
 
   // 清除所有生成结果
-  clearAll() {
-    const types: LayerType[] = ['building', 'road', 'facility', 'vegetation', 'pipeline', 'pipePoint', 'model', 'unknown'];
-    for (const type of types) {
-      this.clearByType(type);
-    }
-    this.extrudedProps.clear();
-    this.buildingFeatureMap.clear();
-    this.buildingAttrsMap.clear();
-    this.buildingSeedMap.clear();
-    this.selectBuilding(null);
-  }
+  clearAll() { _eClearAll(this); }
 
   // 清除所有数据和生成结果
-  resetAll() {
-    this.clearAll();
-    this.layerManager.clearAll();
-    for (const ds of this.dataSources) {
-      this.viewer?.dataSources.remove(ds, true);
-    }
-    this.dataSources = [];
-    // 清除图层关联的 DataSource
-    for (const ds of this.layerDataSources.values()) {
-      this.viewer?.dataSources.remove(ds, true);
-    }
-    this.layerDataSources.clear();
-    
-    // 清除 GeoJSON 预览
-    if (this._previewGroup && this.threeScene) {
-      this._disposeObject3D(this._previewGroup);
-      this.threeScene.remove(this._previewGroup);
-      this._previewGroup = null;
-    }
-  }
+  resetAll() { _eResetAll(this); }
 
   // 导出生成的模型为 GLB 文件
-  async exportGLB() {
-    // 收集所有生成的对象
-    const allObjects: THREE.Object3D[] = [];
-    const types: LayerType[] = ['building', 'road', 'facility', 'vegetation', 'pipeline', 'pipePoint'];
-    for (const type of types) {
-      allObjects.push(...(this.generatedObjects[type] ?? []));
-    }
-    
-    if (allObjects.length === 0) {
-      throw new Error('没有可导出的模型，请先生成');
-    }
-    
-    this.onStatusChange?.('正在导出 GLB...');
-    
-    // 创建一个临时 Group 来包含所有对象
-    const exportGroup = new THREE.Group();
-    exportGroup.name = 'FakeCity_Export';
-    
-    // 克隆对象以避免影响原场景
-    for (const obj of allObjects) {
-      if (obj.visible) {
-        exportGroup.add(obj.clone());
-      }
-    }
-    
-    // 使用 GLTFExporter 导出
-    const exporter = new GLTFExporter();
-    
-    return new Promise<void>((resolve, reject) => {
-      exporter.parse(
-        exportGroup,
-        (result) => {
-          // 生成下载
-          let blob: Blob;
-          if (result instanceof ArrayBuffer) {
-            blob = new Blob([result], { type: 'application/octet-stream' });
-          } else {
-            const json = JSON.stringify(result, null, 2);
-            blob = new Blob([json], { type: 'application/json' });
-          }
-          
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `fakecity_export_${Date.now()}.glb`;
-          a.click();
-          URL.revokeObjectURL(url);
-          
-          this.onStatusChange?.('导出完成');
-          setTimeout(() => this.onStatusChange?.(''), 2000);
-          resolve();
-        },
-        (error) => {
-          this.onStatusChange?.('导出失败');
-          reject(error);
-        },
-        { binary: true }
-      );
-    });
-  }
+  async exportGLB() { return _eExportGLB(this); }
 
-  _disposeObject3D(obj: THREE.Object3D) {
-    obj.traverse((o: any) => {
-      if (o.geometry) { o.geometry.dispose?.(); }
-      if (o.material) {
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of mats) {
-          if (m.map) m.map.dispose?.();
-          m.dispose?.();
-        }
-      }
-    });
-  }
+  _disposeObject3D(obj: THREE.Object3D) { _eDisposeObject3D(this, obj); }
 
   // 停止生成
-  async stopGeneration() {
-    // 调用后端取消接口
-    try {
-      await fetch(`${this.backendUrl}/cancel`, { method: 'POST' });
-    } catch(e) {
-      console.warn('Failed to cancel backend:', e);
-    }
-    
-    if (this._abortController) {
-      this._abortController.abort();
-      this._abortController = null;
-    }
-    this._isGenerating = false;
-    this.onGeneratingChange?.(false);
-    this.clearOutlineEffects();
-    this.onStatusChange?.('已停止');
-    setTimeout(() => this.onStatusChange?.(''), 2000);
-  }
+  async stopGeneration() { return _eStopGeneration(this); }
 
   get isGenerating() {
     return this._isGenerating;
   }
 
   // 获取图层的字段映射配置
-  _getFieldMappingForType(type: LayerType): import('./LayerManager').FieldMapping {
-    const layers = this.layerManager.getLayersByType(type);
-    // 合并所有同类型图层的映射配置
-    const merged: import('./LayerManager').FieldMapping = {};
-    for (const layer of layers) {
-      if (layer.fieldMapping) {
-        Object.assign(merged, layer.fieldMapping);
-      }
-    }
-    return merged;
-  }
+  _getFieldMappingForType(type: LayerType): import('./LayerManager').FieldMapping { return _eGetFieldMappingForType(this, type); }
 
   // 单位转换到米
-  private _convertToMeters(value: number, unit: 'mm' | 'cm' | 'm' | undefined): number {
+  _convertToMeters(value: number, unit: 'mm' | 'cm' | 'm' | undefined): number {
     if (!unit || unit === 'm') return value;
     if (unit === 'cm') return value / 100;
     if (unit === 'mm') return value / 1000;
@@ -965,42 +632,7 @@ export class FakeCityEngine {
   }
 
   // 根据字段映射从 feature 提取属性值
-  _extractMappedAttrs(feature: any, mapping: import('./LayerManager').FieldMapping): Record<string, any> {
-    const props = feature?.properties || {};
-    const attrs: Record<string, any> = {};
-    
-    if (mapping.heightField && props[mapping.heightField] !== undefined) {
-      const rawValue = Number(props[mapping.heightField]) || 0;
-      attrs.height = this._convertToMeters(rawValue, mapping.heightUnit);
-    }
-    if (mapping.floorsField && props[mapping.floorsField] !== undefined) {
-      attrs.floors = Number(props[mapping.floorsField]) || 1;
-    }
-    if (mapping.widthField && props[mapping.widthField] !== undefined) {
-      const rawValue = Number(props[mapping.widthField]) || 0;
-      attrs.width = this._convertToMeters(rawValue, mapping.widthUnit);
-    }
-    // 管线特有字段
-    if (mapping.diameterField && props[mapping.diameterField] !== undefined) {
-      const rawValue = Number(props[mapping.diameterField]) || 0;
-      attrs.diameter = this._convertToMeters(rawValue, mapping.diameterUnit);
-    }
-    if (mapping.depthField && props[mapping.depthField] !== undefined) {
-      const rawValue = Number(props[mapping.depthField]) || 0;
-      attrs.depth = this._convertToMeters(rawValue, mapping.depthUnit);
-    }
-    if (mapping.materialField && props[mapping.materialField] !== undefined) {
-      attrs.material = String(props[mapping.materialField]);
-    }
-    if (mapping.nameField && props[mapping.nameField] !== undefined) {
-      attrs.name = String(props[mapping.nameField]);
-    }
-    if (mapping.typeField && props[mapping.typeField] !== undefined) {
-      attrs.type = String(props[mapping.typeField]);
-    }
-    
-    return attrs;
-  }
+  _extractMappedAttrs(feature: any, mapping: import('./LayerManager').FieldMapping): Record<string, any> { return _eExtractMappedAttrs(this, feature, mapping); }
 
   // 生成指定类型
   async generateByType(type: LayerType) { return _eGenerateByType(this, type); }
@@ -1083,109 +715,5 @@ export class FakeCityEngine {
   setGlbRotationY(rotY: number) { _eSetGlbRotationY(this, rotY); }
 
   // 重新生成选中的建筑（使用新属性）
-  async regenerateSelectedBuilding(attrs: Record<string, any>): Promise<boolean> {
-    if (!this.selectedBuilding || !this.selectedFeature || !this.currentRpkId) {
-      this.onStatusChange?.('无法重新生成：未选中建筑或未使用后端规则');
-      return false;
-    }
-
-    const feature = this.selectedFeature;
-    const oldGroup = this.selectedBuilding;
-
-    this.onStatusChange?.('正在重新生成建筑...');
-
-    try {
-      // 计算 footprint
-      const geom = feature?.geometry;
-      if (!geom) throw new Error('无效的几何数据');
-
-      const polygons = geom.type === 'Polygon' ? [geom.coordinates]
-        : geom.type === 'MultiPolygon' ? geom.coordinates : [];
-
-      if (polygons.length === 0) throw new Error('无有效多边形');
-
-      const polyCoords = polygons[0];
-      const outer = polyCoords[0];
-      if (!outer || outer.length < 3) throw new Error('多边形顶点不足');
-
-      // 计算中心点
-      let lonSum = 0, latSum = 0;
-      for (const [lon, lat] of outer) { lonSum += lon; latSum += lat; }
-      const originLon = lonSum / outer.length;
-      const originLat = latSum / outer.length;
-
-      // 转换为本地坐标
-      const { inv } = Utils.makeEnuGroup(originLon, originLat, 0);
-      const footprint: number[][] = [];
-      for (const [lon, lat] of outer) {
-        const p = Cesium.Cartesian3.fromDegrees(lon, lat, 0);
-        const v4 = new THREE.Vector4(p.x, p.y, p.z, 1).applyMatrix4(inv);
-        footprint.push([v4.x, v4.y]);
-      }
-
-      // 调用后端生成
-      const seed = Math.floor(Math.random() * 10000);
-      const resp = await fetch(`${this.backendUrl}/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          footprint,
-          rpkId: this.currentRpkId,
-          startRule: 'Lot',
-          attrs,
-          seed,
-          origin: { lon: originLon, lat: originLat, h: 0 },
-        })
-      });
-
-      if (!resp.ok) {
-        throw new Error(await resp.text());
-      }
-
-      const result = await resp.json();
-      const glbUrl = `${this.backendUrl}${result.glbUrl}`;
-
-      // 加载新模型
-      const loader = new GLTFLoader();
-      const gltf = await new Promise<any>((resolve, reject) => {
-        loader.load(glbUrl, resolve, undefined, reject);
-      });
-
-      // 移除旧建筑
-      this.threeScene?.remove(oldGroup);
-      const idx = this.generatedObjects.building.indexOf(oldGroup);
-      if (idx >= 0) this.generatedObjects.building.splice(idx, 1);
-      this.buildingFeatureMap.delete(oldGroup);
-      this.buildingAttrsMap.delete(oldGroup);
-      this.buildingSeedMap.delete(oldGroup);
-
-      // 添加新建筑
-      const { group } = Utils.makeEnuGroup(originLon, originLat, 0);
-      // Y-up 转 Z-up
-      gltf.scene.rotation.x = this.params.flipGlbModel ? Math.PI / 2 : -Math.PI / 2;
-      group.add(gltf.scene);
-      // Z轴镜像修复纹理方向
-      gltf.scene.scale.z = -1;
-      // Y轴旋转
-      gltf.scene.rotation.y = this.params.glbRotationY ?? 0;
-
-      this.threeScene!.add(group);
-      this.generatedObjects.building.push(group);
-      this.buildingFeatureMap.set(group, feature);
-      this.buildingAttrsMap.set(group, attrs);  // 保存新属性
-      this.buildingSeedMap.set(group, seed);    // 保存新 seed
-
-      // 选中新建筑
-      this.selectBuilding(group);
-
-      this.onStatusChange?.('建筑重新生成完成');
-      setTimeout(() => this.onStatusChange?.(''), 2000);
-      return true;
-
-    } catch (e: any) {
-      console.error('Regenerate building failed:', e);
-      this.onStatusChange?.(`重新生成失败: ${e.message}`);
-      return false;
-    }
-  }
+  async regenerateSelectedBuilding(attrs: Record<string, any>): Promise<boolean> { return _eRegenerateSelectedBuilding(this, attrs); }
 }
