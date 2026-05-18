@@ -1,0 +1,36 @@
+{
+  "attributes": {
+    "levelH": {"rand": [2.8, 3.5]},
+    "levels": {"from": "props.levels", "default": {"randInt": [4, 12]}},
+    "height": {"expr": "levels * levelH"},
+    "wallColor": {"choice": ["#d9d7d2", "#e8e4dc", "#c9c5bc", "#bfb8a8", "#d4cfc4", "#e0dcd3", "#ccc8bf", "#f0ebe2"]},
+    "moduleW": {"rand": [2.5, 4.0]},
+    "facadeStyle": {"choice": ["residential", "residential", "residential", "curtain"]},
+    "wwr": {"rand": [0.3, 0.65]},
+    "facade": {"style": "$facadeStyle", "wwr": "$wwr"},
+    "roof": {"type": "flat", "ratio": 0.0}
+  },
+  "start": "Lot",
+  "rules": {
+    "Lot": [
+      {"op": "extrude", "h": "$height"},
+      {"op": "comp", "f": {"side": "Facade", "top": "Roof"}}
+    ],
+    "Facade": [
+      {"op": "splitY", "pattern": [
+        {"h": "$levelH", "rule": "Ground"},
+        {"h": "$levelH", "rule": "Upper", "repeat": "$levels-1"}
+      ]}
+    ],
+    "Ground": [
+      {"op": "set", "facade": {"style": "residential", "wwr": 0.4, "door": true}},
+      {"op": "facade"}
+    ],
+    "Upper": [
+      {"op": "facade"}
+    ],
+    "Roof": [
+      {"op": "roof", "type": "$roof.type", "ratio": "$roof.ratio"}
+    ]
+  }
+}

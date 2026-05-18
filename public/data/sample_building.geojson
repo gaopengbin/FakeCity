@@ -1,0 +1,19 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"name": "Sample Building", "height": 20},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [116.3906, 39.9068],
+          [116.3918, 39.9068],
+          [116.3918, 39.9076],
+          [116.3906, 39.9076],
+          [116.3906, 39.9068]
+        ]]
+      }
+    }
+  ]
+}

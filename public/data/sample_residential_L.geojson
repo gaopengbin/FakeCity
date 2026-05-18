@@ -1,0 +1,22 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"name": "L-Shape Residential", "levels": 4},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [116.3932, 39.9070],
+          [116.3936, 39.9070],
+          [116.3936, 39.9072],
+          [116.3934, 39.9072],
+          [116.3934, 39.9076],
+          [116.3932, 39.9076],
+          [116.3932, 39.9070],
+          [116.3932, 39.9070]
+        ]]
+      }
+    }
+  ]
+}

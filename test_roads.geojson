@@ -1,0 +1,42 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "主干道", "width": 12 },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [116.390, 39.905],
+          [116.392, 39.906],
+          [116.394, 39.906],
+          [116.396, 39.907]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "支路1", "width": 8 },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [116.392, 39.906],
+          [116.392, 39.908],
+          [116.393, 39.910]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "支路2", "width": 6 },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [116.394, 39.906],
+          [116.395, 39.904],
+          [116.397, 39.903]
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pyprt>=1.10
+pydantic>=2.6
+py7zr>=1.0

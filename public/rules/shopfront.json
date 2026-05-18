@@ -1,0 +1,33 @@
+{
+  "attributes": {
+    "levelH": 3.2,
+    "levels": {"from": "props.levels", "default": 8},
+    "height": {"expr": "levels * levelH"},
+    "facade": {"style": "residential", "wwr": 0.5},
+    "roof": {"type": "gable", "ratio": 0.15}
+  },
+  "start": "Lot",
+  "rules": {
+    "Lot": [
+      {"op": "extrude", "h": "$height"},
+      {"op": "comp", "f": {"side": "Facade", "top": "Roof"}}
+    ],
+    "Facade": [
+      {"op": "splitY", "pattern": [
+        {"h": "$levelH", "rule": "Ground"},
+        {"h": "$levelH", "rule": "Upper", "repeat": "$levels-1"}
+      ]}
+    ],
+    "Ground": [
+      {"op": "set", "facade": {"style": "curtain", "wwr": 0.85, "door": true}},
+      {"op": "facade"}
+    ],
+    "Upper": [
+      {"op": "set", "facade": {"style": "residential", "wwr": 0.5}},
+      {"op": "facade"}
+    ],
+    "Roof": [
+      {"op": "roof", "type": "$roof.type", "ratio": "$roof.ratio"}
+    ]
+  }
+}

@@ -1,0 +1,183 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: oklch(0.145 0 0);
+  --color-foreground: oklch(0.985 0 0);
+  --color-card: oklch(0.145 0 0);
+  --color-card-foreground: oklch(0.985 0 0);
+  --color-popover: oklch(0.18 0.01 285);
+  --color-popover-foreground: oklch(0.985 0 0);
+  --color-primary: oklch(0.65 0.17 250);
+  --color-primary-foreground: oklch(0.985 0 0);
+  --color-secondary: oklch(0.269 0 0);
+  --color-secondary-foreground: oklch(0.985 0 0);
+  --color-muted: oklch(0.269 0 0);
+  --color-muted-foreground: oklch(0.708 0 0);
+  --color-accent: oklch(0.3 0.02 250);
+  --color-accent-foreground: oklch(0.985 0 0);
+  --color-destructive: oklch(0.396 0.141 25.723);
+  --color-destructive-foreground: oklch(0.637 0.237 25.331);
+  --color-border: oklch(0.3 0.01 285);
+  --color-input: oklch(0.3 0.01 285);
+  --color-ring: oklch(0.55 0.15 250);
+  --radius: 0.625rem;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: oklch(0.145 0 0);
+}
+
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color-scheme: dark;
+  color: oklch(0.985 0 0);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  place-items: center;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+/* Custom scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: oklch(0.35 0 0);
+  border-radius: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.45 0 0);
+}
+
+/* 字体大小设置 - 通过data属性覆盖Tailwind固定字号 */
+
+/* 小 - 默认 */
+[data-fontsize="small"] .text-xs { font-size: 11px !important; }
+[data-fontsize="small"] .text-\[10px\] { font-size: 10px !important; }
+[data-fontsize="small"] .text-\[11px\] { font-size: 11px !important; }
+[data-fontsize="small"] .text-sm { font-size: 12px !important; }
+
+/* 中 */
+[data-fontsize="medium"] .text-xs { font-size: 13px !important; }
+[data-fontsize="medium"] .text-\[10px\] { font-size: 12px !important; }
+[data-fontsize="medium"] .text-\[11px\] { font-size: 13px !important; }
+[data-fontsize="medium"] .text-sm { font-size: 14px !important; }
+
+/* 大 */
+[data-fontsize="large"] .text-xs { font-size: 15px !important; }
+[data-fontsize="large"] .text-\[10px\] { font-size: 14px !important; }
+[data-fontsize="large"] .text-\[11px\] { font-size: 15px !important; }
+[data-fontsize="large"] .text-sm { font-size: 16px !important; }
+
+/* 更大 */
+[data-fontsize="xlarge"] .text-xs { font-size: 17px !important; }
+[data-fontsize="xlarge"] .text-\[10px\] { font-size: 16px !important; }
+[data-fontsize="xlarge"] .text-\[11px\] { font-size: 17px !important; }
+[data-fontsize="xlarge"] .text-sm { font-size: 18px !important; }
+
+/* ========== 浅色主题 ========== */
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* 面板背景 */
+[data-theme="light"] .bg-zinc-800 { background-color: #fafafa !important; }
+[data-theme="light"] .bg-zinc-800\/50 { background-color: rgba(250, 250, 250, 0.9) !important; }
+[data-theme="light"] .bg-zinc-800\/80 { background-color: rgba(250, 250, 250, 0.95) !important; }
+[data-theme="light"] .bg-zinc-700 { background-color: #f0f0f0 !important; }
+[data-theme="light"] .bg-zinc-700\/50 { background-color: rgba(240, 240, 240, 0.5) !important; }
+[data-theme="light"] .bg-zinc-900 { background-color: #ffffff !important; }
+[data-theme="light"] .bg-zinc-900\/50 { background-color: rgba(255, 255, 255, 0.5) !important; }
+[data-theme="light"] .bg-zinc-600 { background-color: #e5e5e5 !important; }
+[data-theme="light"] .bg-black { background-color: #f5f5f5 !important; }
+[data-theme="light"] .bg-black\/60 { background-color: rgba(64, 64, 64, 0.85) !important; }
+
+/* 边框 */
+[data-theme="light"] .border-zinc-700 { border-color: #d4d4d4 !important; }
+[data-theme="light"] .border-zinc-600 { border-color: #a3a3a3 !important; }
+
+/* 分隔线 */
+[data-theme="light"] .divide-zinc-700 > :not([hidden]) ~ :not([hidden]) { border-color: #e5e5e5 !important; }
+
+/* 文字 */
+[data-theme="light"] .text-zinc-100 { color: #171717 !important; }
+[data-theme="light"] .text-zinc-200 { color: #262626 !important; }
+[data-theme="light"] .text-zinc-300 { color: #404040 !important; }
+[data-theme="light"] .text-zinc-400 { color: #525252 !important; }
+[data-theme="light"] .text-zinc-500 { color: #737373 !important; }
+[data-theme="light"] .text-zinc-600 { color: #525252 !important; }
+[data-theme="light"] .text-white { color: #171717 !important; }
+
+/* hover状态 */
+[data-theme="light"] .hover\:bg-zinc-700:hover { background-color: #e5e5e5 !important; }
+[data-theme="light"] .hover\:bg-zinc-600:hover { background-color: #d4d4d4 !important; }
+[data-theme="light"] .hover\:bg-zinc-700\/50:hover { background-color: rgba(229, 229, 229, 0.7) !important; }
+[data-theme="light"] .hover\:text-zinc-200:hover { color: #262626 !important; }
+[data-theme="light"] .hover\:text-zinc-300:hover { color: #404040 !important; }
+[data-theme="light"] .hover\:text-zinc-100:hover { color: #171717 !important; }
+
+/* 滑动条 */
+[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: #c4c4c4; }
+[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #a3a3a3; }
+
+/* ========== 蓝白主题 (classic) ========== */
+[data-theme="classic"] {
+  color-scheme: light;
+}
+
+/* 面板背景 - 白色和浅蓝色 */
+[data-theme="classic"] .bg-zinc-800 { background-color: #ffffff !important; }
+[data-theme="classic"] .bg-zinc-800\/50 { background-color: rgba(255, 255, 255, 0.9) !important; }
+[data-theme="classic"] .bg-zinc-800\/80 { background-color: rgba(255, 255, 255, 0.95) !important; }
+[data-theme="classic"] .bg-zinc-700 { background-color: #e0ecf8 !important; }
+[data-theme="classic"] .bg-zinc-700\/50 { background-color: rgba(224, 236, 248, 0.5) !important; }
+[data-theme="classic"] .bg-zinc-900 { background-color: #f0f6fc !important; }
+[data-theme="classic"] .bg-zinc-900\/50 { background-color: rgba(240, 246, 252, 0.5) !important; }
+[data-theme="classic"] .bg-zinc-600 { background-color: #cce0f5 !important; }
+[data-theme="classic"] .bg-black { background-color: #f8fafc !important; }
+[data-theme="classic"] .bg-black\/60 { background-color: rgba(30, 64, 115, 0.85) !important; }
+
+/* 边框 - 蓝色系 */
+[data-theme="classic"] .border-zinc-700 { border-color: #93c5fd !important; }
+[data-theme="classic"] .border-zinc-600 { border-color: #60a5fa !important; }
+
+/* 分隔线 */
+[data-theme="classic"] .divide-zinc-700 > :not([hidden]) ~ :not([hidden]) { border-color: #bfdbfe !important; }
+
+/* 文字 - 深色文字 */
+[data-theme="classic"] .text-zinc-100 { color: #1e3a5f !important; }
+[data-theme="classic"] .text-zinc-200 { color: #1e40af !important; }
+[data-theme="classic"] .text-zinc-300 { color: #1e3a8a !important; }
+[data-theme="classic"] .text-zinc-400 { color: #3b82f6 !important; }
+[data-theme="classic"] .text-zinc-500 { color: #64748b !important; }
+[data-theme="classic"] .text-white { color: #1e3a5f !important; }
+
+/* hover状态 */
+[data-theme="classic"] .hover\:bg-zinc-700:hover { background-color: #dbeafe !important; }
+[data-theme="classic"] .hover\:bg-zinc-600:hover { background-color: #bfdbfe !important; }
+[data-theme="classic"] .hover\:bg-zinc-700\/50:hover { background-color: rgba(219, 234, 254, 0.7) !important; }
+[data-theme="classic"] .hover\:text-zinc-200:hover { color: #1e40af !important; }
+[data-theme="classic"] .hover\:text-zinc-300:hover { color: #1e3a8a !important; }
+[data-theme="classic"] .hover\:text-zinc-100:hover { color: #1e3a5f !important; }
+
+/* 滑动条 */
+[data-theme="classic"] .custom-scrollbar::-webkit-scrollbar-thumb { background: #93c5fd; }
+[data-theme="classic"] .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #60a5fa; }

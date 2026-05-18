@@ -1,0 +1,19 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"name": "Rect Residential", "levels": 6},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [116.3922, 39.90715],
+          [116.3928, 39.90715],
+          [116.3928, 39.90745],
+          [116.3922, 39.90745],
+          [116.3922, 39.90715]
+        ]]
+      }
+    }
+  ]
+}

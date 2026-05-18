@@ -1,0 +1,16 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"name": "Sample Road", "width": 12},
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [116.3899, 39.9071],
+          [116.3925, 39.9071]
+        ]
+      }
+    }
+  ]
+}

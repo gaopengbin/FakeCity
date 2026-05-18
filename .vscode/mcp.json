@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "sunway-loop": {
+      "type": "http",
+      "url": "http://127.0.0.1:3458/mcp",
+      "__sunwayLoopManaged": true
+    }
+  }
+}

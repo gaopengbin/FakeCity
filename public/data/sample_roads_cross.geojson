@@ -1,0 +1,27 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"name": "East-West", "width": 14},
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [116.3895, 39.9072],
+          [116.3930, 39.9072]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {"name": "North-South", "width": 12},
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [116.3912, 39.9065],
+          [116.3912, 39.9080]
+        ]
+      }
+    }
+  ]
+}

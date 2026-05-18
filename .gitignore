@@ -1,0 +1,12 @@
+﻿node_modules/
+dist/
+.vite/
+*.log
+.DS_Store
+server/.venv/
+server/cache/
+server/__pycache__/
+**/__pycache__/
+*.pyc
+.env
+.env.local
