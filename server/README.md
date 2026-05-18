@@ -2,20 +2,34 @@
 
 This service executes CityEngine CGA rule packages (RPK) via pyprt and exports GLB for the frontend to load.
 
+## Python 版本要求（重要）
+
+**pyprt 仅发布 Python 3.10 / 3.11 / 3.12 的 wheel**，且 Esri PRT 二进制依赖 MSVC 运行时。
+本仓库已自带 `server/.venv312`（Python 3.12.10 + pyprt）。**请直接使用它，不要用 `.venv`**——
+`.venv` 是 Python 3.14 环境，pyprt 无对应 wheel，启动后所有 `/generate` 都会返回 500
+`{"detail":"pyprt not available: No module named 'pyprt'"}`。
+
 ## Quickstart (Windows PowerShell)
 
 ```powershell
-# From project root
+# From project root —— 推荐：直接用已配置的 venv312
 cd server
-py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\.venv312\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+如果要从零搭建：
+
+```powershell
+cd server
+py -3.12 -m venv .venv312       # 必须 3.12（或 3.10/3.11），不要用 3.13/3.14
+.\.venv312\Scripts\Activate.ps1
 pip install -U pip
 pip install -r requirements.txt
 
 # Put some .rpk files into server/assets/rpk
 # e.g. copy from Esri pyprt-examples repo or CityEngine example data
 
-uvicorn app:app --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn app:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 Then the API is available at:
