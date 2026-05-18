@@ -72,6 +72,7 @@ export class FakeCityEngine {
     vegetation: '',
     pipeline: '',
     pipePoint: '',
+    model: '',
     unknown: '',
   };
   backendUrl: string = 'http://localhost:8000';

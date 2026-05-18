@@ -20,6 +20,8 @@ const TYPE_CONFIG: Record<LayerType, { icon: typeof Building2; label: string; co
   facility: { icon: MapPin, label: '设施', color: 'text-emerald-400' },
   vegetation: { icon: Trees, label: '植被', color: 'text-green-400' },
   pipeline: { icon: Pipette, label: '管线', color: 'text-sky-400' },
+  pipePoint: { icon: MapPin, label: '管点', color: 'text-cyan-400' },
+  model: { icon: Building2, label: '模型', color: 'text-violet-400' },
   unknown: { icon: Settings, label: '其他', color: 'text-zinc-400' },
 };
 

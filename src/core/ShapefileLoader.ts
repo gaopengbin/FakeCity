@@ -83,7 +83,7 @@ export async function loadShapefile(
  * 从单个 .shp 文件 URL 加载（用于远程文件）
  */
 export async function loadShapefileFromUrl(shpUrl: string, dbfUrl?: string): Promise<ShapefileLoadResult> {
-  const geojson = await shapefile.read(shpUrl, dbfUrl || null) as GeoJSON.FeatureCollection;
+  const geojson = await shapefile.read(shpUrl, dbfUrl || undefined) as GeoJSON.FeatureCollection;
   
   const sourceName = shpUrl.split('/').pop()?.replace(/\.shp$/i, '') || 'shapefile';
   const bbox = (geojson as any).bbox as [number, number, number, number] | undefined;
