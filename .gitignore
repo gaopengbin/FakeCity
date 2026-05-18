@@ -14,3 +14,8 @@ server/__pycache__/
 .env.local
 
 scripts/
+
+# Large RPK packages and example archives — not for git, distribute via release/share
+server/assets/rpk/
+server/pyprt-examples.zip
+server/third_party/
